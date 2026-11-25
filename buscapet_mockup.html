@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mockup mobile — buscaPET</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Roboto, "Segoe UI", Arial, sans-serif;
+      color: #2c221e;
+      background: #e9e5e2;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+      background:
+        radial-gradient(ellipse at 50% 42%, #fff8f2 0, #f1ece8 38%, #e2ddda 100%);
+    }
+
+    .device {
+      width: min(390px, 100%);
+      padding: 10px;
+      overflow: hidden;
+      border: 1px solid #252321;
+      border-radius: 44px;
+      background: #171615;
+      box-shadow: 0 30px 80px #29211e38, 0 8px 20px #29211e25;
+    }
+
+    .screen {
+      height: min(844px, calc(100vh - 76px));
+      min-height: 680px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border-radius: 35px;
+      background: #fff8f2;
+    }
+
+    .status {
+      height: 38px;
+      flex: 0 0 38px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #fff8f2;
+    }
+
+    .island {
+      width: 82px;
+      height: 21px;
+      border-radius: 20px;
+      background: #171615;
+    }
+
+    .status-icons { letter-spacing: 2px; }
+
+    .content {
+      flex: 1;
+      overflow: hidden;
+      padding: 9px 16px 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      height: 48px;
+    }
+
+    .paw {
+      width: 44px;
+      height: 44px;
+      display: grid;
+      place-items: center;
+      border-radius: 15px;
+      background: #e8743b;
+      color: white;
+      font-size: 25px;
+    }
+
+    .brand-name { font-size: 20px; font-weight: 900; }
+    .tagline { margin-top: 1px; color: #766a62; font-size: 11px; }
+
+    .community {
+      margin-left: auto;
+      width: 40px;
+      height: 40px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      color: #b9531f;
+      background: #ffe8db;
+      font-size: 19px;
+    }
+
+    .banner {
+      min-height: 104px;
+      margin-top: 17px;
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-radius: 21px;
+      background: #1f7a8c;
+      color: #fff;
+      box-shadow: 0 8px 18px #1f7a8c30;
+    }
+
+    .banner-copy { flex: 1; }
+    .banner h1 { margin: 0 0 5px; font-size: 18px; }
+    .banner p { margin: 0; color: #d9eef1; font-size: 12px; }
+    .announce {
+      flex: 0 0 auto;
+      padding: 10px 12px;
+      border-radius: 13px;
+      background: white;
+      color: #1f7a8c;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .search {
+      height: 48px;
+      margin-top: 15px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border: 1px solid #e8ddd3;
+      border-radius: 15px;
+      background: white;
+      color: #8c817a;
+      font-size: 13px;
+    }
+
+    .filters {
+      display: flex;
+      gap: 7px;
+      margin-top: 12px;
+      white-space: nowrap;
+    }
+
+    .chip {
+      padding: 8px 12px;
+      border: 1px solid #e8ddd3;
+      border-radius: 22px;
+      background: white;
+      color: #4e4540;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .chip.active {
+      border-color: #e8743b;
+      background: #e8743b;
+      color: white;
+    }
+
+    .section-heading {
+      margin: 17px 0 10px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .section-heading h2 { margin: 0; font-size: 18px; }
+    .count { color: #1f7a8c; font-size: 11px; font-weight: 800; }
+
+    .pet-card {
+      display: flex;
+      gap: 12px;
+      padding: 10px;
+      margin-bottom: 10px;
+      border: 1px solid #f0e6de;
+      border-radius: 19px;
+      background: white;
+      box-shadow: 0 3px 8px #39271a0b;
+    }
+
+    .pet-photo {
+      width: 112px;
+      height: 112px;
+      flex: 0 0 112px;
+      object-fit: cover;
+      border-radius: 13px;
+      background: #f0e6de;
+    }
+
+    .pet-details { min-width: 0; padding: 2px 0; }
+    .badge {
+      display: inline-block;
+      padding: 4px 8px;
+      border-radius: 12px;
+      background: #fde8e8;
+      color: #b93737;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: .3px;
+    }
+
+    .pet-details h3 { margin: 7px 0 3px; font-size: 16px; }
+    .breed { margin: 0 0 7px; color: #766a62; font-size: 11px; }
+    .location { margin: 0; color: #4e4540; font-size: 10px; line-height: 1.4; }
+    .time { margin-top: 6px; color: #8c817a; font-size: 9px; }
+
+    .bottom-nav {
+      height: 70px;
+      flex: 0 0 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      border-top: 1px solid #f0e6de;
+      background: white;
+    }
+
+    .nav-item {
+      min-width: 63px;
+      display: grid;
+      justify-items: center;
+      gap: 3px;
+      color: #716761;
+      font-size: 10px;
+    }
+
+    .nav-item .icon { font-size: 20px; line-height: 1; }
+    .nav-item.selected { color: #b9531f; font-weight: 800; }
+    .gesture {
+      height: 17px;
+      flex: 0 0 17px;
+      display: grid;
+      place-items: center;
+      background: white;
+    }
+    .gesture::after {
+      width: 108px;
+      height: 4px;
+      border-radius: 5px;
+      background: #211f1e;
+      content: "";
+    }
+
+    @media (max-height: 760px) {
+      .screen { min-height: 0; }
+      .pet-card:nth-of-type(3) { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="device" aria-label="Mockup ilustrativo de um celular">
+    <section class="screen" aria-label="Tela inicial do buscaPET">
+      <header class="status">
+        <span>9:41</span>
+        <span class="island" aria-hidden="true"></span>
+        <span class="status-icons">● ▰ ▰</span>
+      </header>
+      <div class="content">
+        <header class="brand">
+          <div class="paw" aria-hidden="true">🐾</div>
+          <div>
+            <div class="brand-name">buscaPET</div>
+            <div class="tagline">Cuidado que aproxima</div>
+          </div>
+          <div class="community" aria-label="Comunidade">♧</div>
+        </header>
+
+        <section class="banner">
+          <div class="banner-copy">
+            <h1>Encontrou um pet?</h1>
+            <p>Ajude a reunir uma família.</p>
+          </div>
+          <div class="announce">＋ Anunciar</div>
+        </section>
+
+        <div class="search"><span>⌕</span> Buscar pets na sua região</div>
+        <div class="filters" aria-label="Filtros">
+          <span class="chip active">Todos</span>
+          <span class="chip">Perdidos</span>
+          <span class="chip">Encontrados</span>
+        </div>
+
+        <div class="section-heading">
+          <h2>Precisam de ajuda</h2>
+          <span class="count">4 anúncios</span>
+        </div>
+
+        <article class="pet-card">
+          <img class="pet-photo" src="assets/demo/pets/thor.png" alt="Foto de Thor">
+          <div class="pet-details">
+            <span class="badge">PERDIDO</span>
+            <h3>Thor</h3>
+            <p class="breed">Golden Retriever</p>
+            <p class="location">⌖ São Paulo<br>Praça da Liberdade</p>
+            <div class="time">Há 5 horas</div>
+          </div>
+        </article>
+
+        <article class="pet-card">
+          <img class="pet-photo" src="assets/demo/pets/siames-encontrado.png" alt="Foto de gato siamês encontrado">
+          <div class="pet-details">
+            <span class="badge" style="background:#e5f4e9;color:#28784b">ENCONTRADO</span>
+            <h3>Sem nome</h3>
+            <p class="breed">Gato siamês</p>
+            <p class="location">⌖ Rio de Janeiro<br>Rua das Flores, centro</p>
+            <div class="time">Há 1 dia</div>
+          </div>
+        </article>
+      </div>
+
+      <nav class="bottom-nav" aria-label="Navegação inferior">
+        <div class="nav-item selected"><span class="icon">⌂</span><span>Mural</span></div>
+        <div class="nav-item"><span class="icon">♧</span><span>Comunidade</span></div>
+        <div class="nav-item"><span class="icon">⊕</span><span>Anunciar</span></div>
+        <div class="nav-item"><span class="icon">♙</span><span>Perfil</span></div>
+      </nav>
+      <div class="gesture"></div>
+    </section>
+  </main>
+</body>
+</html>
