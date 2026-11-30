@@ -1,5 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+
+Widget _communityPhoto(String path, {double maxHeight = 280}) => ClipRRect(
+  borderRadius: BorderRadius.circular(24),
+  child: LayoutBuilder(
+    builder: (context, constraints) {
+      final width = (constraints.maxWidth.isFinite ? constraints.maxWidth : 600)
+          .toDouble();
+      final height = (width / (16 / 9)).clamp(0.0, maxHeight).toDouble();
+      return ColoredBox(
+        color: const Color(0xFFF7F1EB),
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: Image.asset(
+            path,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) =>
+                const Center(child: Icon(Icons.person_outline, size: 70)),
+          ),
+        ),
+      );
+    },
+  ),
+);
 
 class CommunityProfile {
   const CommunityProfile(
@@ -52,18 +75,7 @@ class CommunityProfilePage extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(24),
-          child: Image.asset(
-            profile.image,
-            height: 230,
-            fit: kIsWeb ? BoxFit.contain : BoxFit.cover,
-            errorBuilder: (_, _, _) => const SizedBox(
-              height: 180,
-              child: Icon(Icons.person_outline, size: 70),
-            ),
-          ),
-        ),
+        _communityPhoto(profile.image),
         const SizedBox(height: 20),
         Text(profile.name, style: Theme.of(context).textTheme.headlineSmall),
         const SizedBox(height: 8),
@@ -107,14 +119,7 @@ class CampaignDetailsPage extends StatelessWidget {
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: Image.asset(
-            'assets/demo/community/protetores.png',
-            height: 220,
-            fit: kIsWeb ? BoxFit.contain : BoxFit.cover,
-          ),
-        ),
+        _communityPhoto('assets/demo/community/protetores.png', maxHeight: 260),
         const SizedBox(height: 20),
         Text(
           'Cuidar começa com planejamento',

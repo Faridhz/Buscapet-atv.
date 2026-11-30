@@ -1,0 +1,158 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function limited(maximum) {
+      return request.query.limit != null && request.query.limit <= maximum;
+    }
+    function text(value, maxSize) {
+      return value is string && value.size() <= maxSize;
+    }
+    function requiredText(value, maxSize) {
+      return text(value, maxSize) && value.size() > 0;
+    }
+    function photo(value) {
+      return text(value, 300000)
+        && (value == '' || value.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$'));
+    }
+    function time(value) {
+      return value is int && value >= 0 && value <= 4102444800000;
+    }
+    function coordinates(value, limit) {
+      return value == null || (value is number && value >= -limit && value <= limit);
+    }
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function appended(before, after, entry) {
+      return after is list && after.size() <= 50 && after == before.concat([entry]);
+    }
+    function ownLike(before, after) {
+      return after is list && after.size() <= 250 && after.size() == after.toSet().size()
+        && after.toSet().difference(before.toSet()).hasOnly([request.auth.uid])
+        && before.toSet().difference(after.toSet()).hasOnly([request.auth.uid]);
+    }
+
+    match /profiles/{uid} {
+      allow get: if signedIn();
+      allow list: if signedIn() && limited(100);
+      allow create, update: if isOwner(uid) && validProfile(request.resource.data, uid);
+
+      function validProfile(data, uid) {
+        return data.keys().hasOnly(['id','name','city','bio','photo'])
+          && data.id == uid && requiredText(data.name, 100)
+          && text(data.city, 100) && text(data.bio, 900) && photo(data.photo);
+      }
+    }
+
+    match /pets/{petId} {
+      allow get: if signedIn();
+      allow list: if signedIn() && limited(100);
+      allow create: if isOwner(request.resource.data.ownerId)
+        && validPet(request.resource.data, petId)
+        && request.resource.data.sightings == [];
+      allow update: if signedIn() && (
+        (isOwner(resource.data.ownerId) && changedOnly(['status'])
+          && request.resource.data.status in ['lost', 'found'])
+        || (changedOnly(['sightings'])
+          && validAppend(resource.data.sightings, request.resource.data.sightings))
+      );
+      allow delete: if isOwner(resource.data.ownerId);
+
+      function validPet(data, id) {
+        return data.keys().hasOnly([
+          'id','ownerId','name','species','breed','description','city','lastSeen',
+          'phone','photo','color','size','sex','age','collar','eventTime',
+          'latitude','longitude','sightings','status','time'
+        ])
+          && data.id == id && requiredText(id, 120)
+          && requiredText(data.name, 100) && requiredText(data.species, 50)
+          && text(data.breed, 120) && text(data.description, 2000)
+          && text(data.city, 100) && requiredText(data.lastSeen, 250)
+          && text(data.phone, 32) && photo(data.photo) && text(data.color, 100)
+          && text(data.size, 50) && text(data.sex, 50) && text(data.age, 100)
+          && text(data.collar, 120) && (data.eventTime == null || time(data.eventTime))
+          && coordinates(data.latitude, 90) && coordinates(data.longitude, 180)
+          && data.status in ['lost', 'found'] && time(data.time);
+      }
+
+      function validAppend(before, after) {
+        let entry = after[before.size()];
+        return appended(before, after, entry)
+          && entry.keys().hasOnly(['id','authorId','location','note','time','latitude','longitude'])
+          && entry.authorId == request.auth.uid && requiredText(entry.id, 120)
+          && requiredText(entry.location, 250) && text(entry.note, 900)
+          && time(entry.time) && coordinates(entry.latitude, 90)
+          && coordinates(entry.longitude, 180);
+      }
+    }
+
+    match /posts/{postId} {
+      allow get: if signedIn();
+      allow list: if signedIn() && limited(100);
+      allow create: if isOwner(request.resource.data.authorId)
+        && validPost(request.resource.data, postId);
+      allow update: if signedIn() && (
+        (changedOnly(['likes']) && ownLike(resource.data.likes, request.resource.data.likes))
+        || (changedOnly(['comments']) && validAppend(resource.data.comments, request.resource.data.comments))
+      );
+      allow delete: if isOwner(resource.data.authorId);
+
+      function validPost(data, id) {
+        return data.keys().hasOnly([
+          'id','authorId','text','photo','isPetGallery','communityCategory',
+          'time','likes','comments'
+        ])
+          && data.id == id && requiredText(id, 120) && requiredText(data.text, 4000)
+          && photo(data.photo) && time(data.time)
+          && ((data.isPetGallery == true && !('communityCategory' in data) && data.photo != '')
+            || (data.isPetGallery == false && data.communityCategory in ['care','adoption','campaigns','news']))
+          && data.likes == [] && data.comments == [];
+      }
+
+      function validAppend(before, after) {
+        let entry = after[before.size()];
+        return appended(before, after, entry)
+          && entry.keys().hasOnly(['id','authorId','text','time'])
+          && entry.authorId == request.auth.uid && requiredText(entry.id, 120)
+          && requiredText(entry.text, 900) && time(entry.time);
+      }
+    }
+
+    match /privateUsers/{uid} {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['favorites'])
+        && request.resource.data.favorites is list
+        && request.resource.data.favorites.size() <= 250;
+
+      match /reports/{petId} {
+        allow get: if isOwner(uid);
+        allow list: if isOwner(uid) && limited(200);
+        allow create: if isOwner(uid) && validReport(request.resource.data, uid, petId);
+
+        function validReport(data, uid, petId) {
+          return data.keys().hasOnly(['id','petId','reporterId','reason','details','time'])
+            && data.id == petId && data.petId == petId && data.reporterId == uid
+            && requiredText(data.reason, 100) && text(data.details, 1200) && time(data.time)
+            && get(/databases/$(database)/documents/pets/$(petId)).data.ownerId != uid;
+        }
+      }
+    }
+
+    match /following/{uid} {
+      allow get: if signedIn();
+      allow list: if signedIn() && limited(100);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['following'])
+        && request.resource.data.following is list
+        && request.resource.data.following.size() <= 250
+        && !(uid in request.resource.data.following);
+    }
+  }
+}

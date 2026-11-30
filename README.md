@@ -29,7 +29,14 @@ O público-alvo são tutores de animais e moradores que encontram um pet ou pode
 
 ## Layout e experiência de uso
 
-A interface usa a patinha branca em fundo laranja como marca. Fundos claros, cartões e ícones ajudam a separar as ações. O vermelho sinaliza **Desaparecido** e o verde indica **Encontrado**. O layout se adapta ao celular e ao navegador.
+A interface usa a patinha branca em fundo laranja como marca. Fundos claros,
+cartões e ícones ajudam a separar as ações. Os estados **Desaparecido** e
+**Encontrado** usam o vermelho definido para a apresentação. O layout se adapta
+ao celular e ao navegador, com imagens enquadradas sem deformação ou overflow.
+
+Os blocos de informações textuais usam fundo branco com sombra leve para manter
+a leitura sobre o fundo creme. Comentários aparecem em um painel branco, com
+linhas divisórias e opção de o autor excluir o próprio comentário.
 
 ## Tecnologias e dados
 
@@ -46,11 +53,15 @@ Os dados ficam no dispositivo ou no perfil do navegador em que foram salvos. Na 
 - **Recuperação ao salvar:** se um anúncio ou uma publicação falhar ao gravar, o formulário mantém o rascunho e libera uma nova tentativa. Os testes verificam que a segunda tentativa salva um único registro.
 - **Persistência:** sair encerra a sessão. Perfil, fotos, anúncios e publicações continuam no armazenamento local.
 - **Sincronização local:** a Web e o emulador podem trocar perfil, fotos, anúncios, publicações e favoritos da mesma conta após o pareamento com o serviço no computador.
-- **Validação:** 25 testes automatizados aprovados, análise do Flutter sem apontamentos e compilações Web e Android concluídas. O APK atualizado foi aberto no emulador.
+- **Perfis demonstrativos:** as publicações são distribuídas entre os usuários, o nome **Ana Clara** foi corrigido e as fotos de Camila Nogueira e Patas de Jampa foram restauradas.
+- **Dados da Ana Clara:** uma migração restaura os pets demonstrativos da conta sem duplicá-los e preserva as alterações feitas depois da restauração.
+- **Anúncio do Pingo:** o anúncio informa espécie **Jabuti**, raça **Jabuti-piranga**, características do casco e localização aproximada na Rua da Areia, Centro de João Pessoa.
+- **Validação:** 35 testes automatizados aprovados na última execução. O app atualizado foi compilado e aberto no emulador Android com versão `1.0.1+2`. A apresentação usa o modo local, sem publicação de dados.
 
-## Perfil atualizado
+## Perfil demonstrativo atualizado
 
-No perfil de Farid, em **Meus animais**, foram salvas três fotos com os seguintes nomes e características:
+Na conta fictícia de **Ana Clara**, em **Meus animais**, estão disponíveis três
+fotos com os seguintes nomes e características:
 
 | Pet | Características |
 | --- | --- |
@@ -58,7 +69,9 @@ No perfil de Farid, em **Meus animais**, foram salvas três fotos com os seguint
 | **Nuvem** | Cão pequeno, de pelo branco curto e orelhas grandes e eretas. |
 | **Damasco** | Gato branco e laranja, de olhos dourados e coleira rosa com guizo. |
 
-Na área **Buscas**, **Pingo** foi anunciado como **Desaparecido**, com foto e último local visto na **Rua da Areia, em João Pessoa/PB**.
+Na área **Buscas**, **Pingo** foi anunciado como **Desaparecido**, com foto,
+detalhes da espécie e último local visto na **Rua da Areia, Centro de João
+Pessoa/PB**. O ponto exibido no mapa é aproximado para fins de demonstração.
 
 O perfil pessoal fica no armazenamento local e pode ser sincronizado. Em instalações novas, a conta fictícia de demonstração também inclui as três fotos e um exemplo do anúncio de Pingo. O anúncio demonstrativo tem identificação própria e dispensa dados pessoais de contato.
 
@@ -73,6 +86,43 @@ Abra no VS Code ou no Android Studio a pasta que contém `pubspec.yaml`. Use um 
 ```bash
 flutter pub get
 ```
+
+Para conferir a qualidade da cópia local antes de apresentar:
+
+```bash
+flutter test --no-pub
+flutter build apk --debug --no-pub
+```
+
+## Executar a demonstração local
+
+Para a apresentação, o fluxo recomendado é o modo local no emulador. Ele não
+depende do Firebase e mantém os dados somente no dispositivo usado na
+demonstração:
+
+```bash
+flutter pub get
+flutter run -d emulator-5554
+```
+
+Na tela inicial, use **Explorar demonstração** ou a conta fictícia
+`demo@buscapet.com` com senha `123456`. O aviso **Modo local** aparece na tela
+de entrada e no mural para deixar claro que os dados não são publicados.
+
+## Gerar uma versão de release (opcional)
+
+A versão oficial fica somente em `pubspec.yaml`. O número após `+` é o
+`versionCode` do Android e deve aumentar a cada atualização distribuída.
+Para evitar APK com metadado antigo e bundle Web servido pelo service worker,
+execute:
+
+```powershell
+.\tool\build_release.ps1
+```
+
+O script limpa os artefatos anteriores, usa a versão do `pubspec.yaml` no APK
+e gera o conteúdo Web sem service worker persistente. Publique todo o conteúdo
+de `build/web` a cada release.
 
 Para Android, inicie um emulador ou conecte um aparelho e execute `flutter run`. Para Web, use a configuração **buscaPET Web (localhost:8080)** no VS Code ou execute:
 
@@ -92,9 +142,19 @@ A conexão envia as informações do perfil, os anúncios, as publicações, as 
 
 **Conta fictícia de demonstração:** `demo@buscapet.com` · senha `123456`. Também é possível cadastrar uma conta local pela tela inicial.
 
+O projeto não publica dados automaticamente. O APK de apresentação e o
+conteúdo Web devem ser gerados localmente; só envie uma versão ao GitHub ou a
+outro serviço quando isso fizer parte da entrega.
+
 ## Equipe e entrega
 
 - Wallace Paiva Sobral
 - Farid Hassan
 
 **Formato do relatório da disciplina:** Google Docs.
+
+### Edição online
+
+A edição online experimental permanece no código com Firebase Authentication e
+Cloud Firestore, mas não é necessária para a apresentação. O modo padrão e
+recomendado para a demonstração continua sendo o local.

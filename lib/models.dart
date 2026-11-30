@@ -12,6 +12,7 @@ String speciesEmoji(String species) => switch (species) {
   'Cachorro' => '🐶',
   'Gato' => '🐱',
   'Ave' => '🐦',
+  'Jabuti' => '🐢',
   _ => '🐾',
 };
 

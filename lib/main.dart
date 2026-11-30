@@ -28,9 +28,9 @@ const orangeDark = Color(0xFFB9531F);
 const teal = Color(0xFF1F7A8C);
 const cream = Color(0xFFFFF8F2);
 const statusLost = Color(0xFFD64545);
-const statusFound = Color(0xFF2E8B57);
-const statusReunited = Color(0xFF3B82C4);
-const species = ['Cachorro', 'Gato', 'Ave', 'Outro'];
+const statusFound = Color(0xFFD64545);
+const statusReunited = Color(0xFFD64545);
+const species = ['Cachorro', 'Gato', 'Ave', 'Jabuti', 'Outro'];
 
 extension FirstOrNull<T> on Iterable<T> {
   T? get firstOrNull {
@@ -41,33 +41,49 @@ extension FirstOrNull<T> on Iterable<T> {
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const _LocalDataStartup());
+  runApp(const _AppStartup());
 }
 
-class _LocalDataStartup extends StatefulWidget {
-  const _LocalDataStartup();
+class _AppStartup extends StatefulWidget {
+  const _AppStartup();
 
   @override
-  State<_LocalDataStartup> createState() => _LocalDataStartupState();
+  State<_AppStartup> createState() => _AppStartupState();
 }
 
-class _LocalDataStartupState extends State<_LocalDataStartup> {
+class _AppStartupState extends State<_AppStartup> {
   AppStore? _store;
   late Future<AppStore> _startup = _load();
 
   Future<AppStore> _load() async {
-    final store = AppStore();
+    AppStore? store;
     try {
-      await store.init();
+      store = CloudAppStore.enabled ? await CloudAppStore.create() : AppStore();
+      final activeStore = store;
+      await activeStore.init();
       if (mounted) {
-        _store = store;
+        _store = activeStore;
       } else {
-        store.dispose();
+        activeStore.dispose();
       }
-      return store;
-    } catch (_) {
-      store.dispose();
-      rethrow;
+      return activeStore;
+    } catch (error, stack) {
+      store?.dispose();
+      if (!CloudAppStore.enabled) {
+        Error.throwWithStackTrace(error, stack);
+      }
+
+      // A temporary Firebase/configuration failure must not leave the app
+      // unusable. The local store keeps the app open and can be synchronized
+      // again when the online configuration becomes available.
+      final localStore = AppStore();
+      await localStore.init();
+      if (mounted) {
+        _store = localStore;
+      } else {
+        localStore.dispose();
+      }
+      return localStore;
     }
   }
 
@@ -92,7 +108,7 @@ class _LocalDataStartupState extends State<_LocalDataStartup> {
           body: Center(
             child: !snapshot.hasError
                 ? const CircularProgressIndicator(
-                    semanticsLabel: 'Carregando dados locais',
+                    semanticsLabel: 'Carregando o buscaPET',
                   )
                 : Padding(
                     padding: const EdgeInsets.all(24),
@@ -100,8 +116,9 @@ class _LocalDataStartupState extends State<_LocalDataStartup> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const Text(
-                          'Não foi possível abrir os dados salvos. Verifique '
-                          'o armazenamento e tente novamente.',
+                          CloudAppStore.enabled
+                              ? 'Não foi possível abrir a edição online. Confira a configuração e a conexão.'
+                              : 'Não foi possível abrir os dados salvos. Verifique o armazenamento e tente novamente.',
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
@@ -257,6 +274,24 @@ void openUserProfile(BuildContext context, AppStore store, String userId) {
   );
 }
 
+Future<bool> _performStoreAction(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  try {
+    await action();
+    return true;
+  } catch (_) {
+    if (context.mounted) {
+      showActionFeedback(
+        context,
+        'Não foi possível concluir a ação. Confira a conexão e tente novamente.',
+      );
+    }
+    return false;
+  }
+}
+
 Future<String?> choosePhoto(AppStore store) async {
   final picked = await ImagePicker().pickImage(
     source: ImageSource.gallery,
@@ -277,6 +312,7 @@ Widget storedPhoto(
   double? width,
   double? height,
   BoxFit fit = BoxFit.cover,
+  Alignment alignment = Alignment.center,
   Widget? fallback,
 }) {
   if (path.startsWith('data:image/')) {
@@ -286,6 +322,7 @@ Widget storedPhoto(
         width: width,
         height: height,
         fit: fit,
+        alignment: alignment,
         errorBuilder: (_, _, _) => fallback ?? const SizedBox.shrink(),
       );
     } catch (_) {
@@ -298,6 +335,7 @@ Widget storedPhoto(
       width: width,
       height: height,
       fit: fit,
+      alignment: alignment,
       errorBuilder: (_, _, _) => fallback ?? const SizedBox.shrink(),
     );
   }
@@ -309,6 +347,7 @@ Widget storedPhoto(
     width: width,
     height: height,
     fit: fit,
+    alignment: alignment,
     errorBuilder: (_, _, _) => fallback ?? const SizedBox.shrink(),
   );
 }
@@ -357,8 +396,38 @@ class _AuthPageState extends State<AuthPage> {
       if (!mounted) return;
       setState(() {
         busy = false;
-        error = 'Não foi possível salvar ou ler os dados locais. Verifique o armazenamento do navegador e tente novamente.';
+        error = widget.store.online
+            ? 'Não foi possível conectar à conta online. Tente novamente.'
+            : 'Não foi possível salvar ou ler os dados locais. Verifique o armazenamento do navegador e tente novamente.';
       });
+    }
+  }
+
+  Future<void> _resetPassword() async {
+    if (busy) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    try {
+      final result = await widget.store.resetOnlinePassword(email.text);
+      if (!mounted) return;
+      setState(() => error = result);
+      if (result == null) {
+        showActionFeedback(
+          context,
+          'Se houver uma conta com este e-mail, enviaremos o link de recuperação.',
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => error =
+              'Não foi possível solicitar a recuperação. Tente novamente.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
     }
   }
 
@@ -410,42 +479,15 @@ class _AuthPageState extends State<AuthPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Center(
-                      child: Container(
-                        width: 70,
-                        height: 70,
-                        decoration: BoxDecoration(
-                          color: orange,
-                          borderRadius: BorderRadius.circular(22),
-                          boxShadow: [
-                            BoxShadow(
-                              color: orange.withValues(alpha: .24),
-                              blurRadius: 22,
-                              offset: const Offset(0, 10),
-                            ),
-                          ],
-                        ),
-                        child: const AnimatedSearchPaw(size: 38),
+                    const Center(
+                      child: BuscaPetBrand(
+                        tagline: 'Cuidado que aproxima pets e famílias.',
                       ),
                     ),
-                    const SizedBox(height: 18),
-                    const Text(
-                      'buscaPET',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 34,
-                        height: 1,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF2C221E),
-                        letterSpacing: -1,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Cuidado que aproxima pets e famílias.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Color(0xFF766A62), fontSize: 15),
-                    ),
+                    if (!widget.store.online) ...[
+                      const SizedBox(height: 18),
+                      const LocalModeNotice(),
+                    ],
                     const SizedBox(height: 28),
                     Card(
                       elevation: 0,
@@ -646,7 +688,21 @@ class _AuthPageState extends State<AuthPage> {
                                       ),
                               ),
                             ),
-                            if (!registerMode) ...[
+                            if (widget.store.online) ...[
+                              const SizedBox(height: 12),
+                              Text(
+                                registerMode
+                                    ? 'Ao publicar, outros membros poderão ver suas fotos e os dados do anúncio, incluindo o contato informado.'
+                                    : 'Edição online. Use a mesma conta no Android e na Web.',
+                                textAlign: TextAlign.center,
+                              ),
+                              if (!registerMode)
+                                TextButton(
+                                  onPressed: busy ? null : _resetPassword,
+                                  child: const Text('Esqueci minha senha'),
+                                ),
+                            ],
+                            if (!registerMode && !widget.store.online) ...[
                               const SizedBox(height: 12),
                               OutlinedButton.icon(
                                 onPressed: busy
@@ -832,35 +888,7 @@ class _MuralPageState extends State<MuralPage> {
         children: [
           Row(
             children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: orange,
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                child: const AnimatedSearchPaw(size: 26),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'buscaPET',
-                      style: TextStyle(
-                        fontSize: 21,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF2C221E),
-                      ),
-                    ),
-                    Text(
-                      'Cuidado que aproxima',
-                      style: TextStyle(fontSize: 12, color: Color(0xFF766A62)),
-                    ),
-                  ],
-                ),
-              ),
+              const Expanded(child: BuscaPetBrand(compact: true)),
               IconButton.filledTonal(
                 tooltip: 'Comunidade',
                 onPressed: widget.onCommunity,
@@ -872,6 +900,10 @@ class _MuralPageState extends State<MuralPage> {
               ),
             ],
           ),
+          if (!widget.store.online) ...[
+            const SizedBox(height: 12),
+            const LocalModeNotice(),
+          ],
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(20),
@@ -1016,8 +1048,11 @@ class _MuralPageState extends State<MuralPage> {
                   isFavorite: widget.store.isFavorite(pet.id),
                   photoHeight: 260,
                   onFavorite: () async {
-                    await widget.store.toggleFavorite(pet.id);
-                    if (context.mounted) {
+                    final saved = await _performStoreAction(
+                      context,
+                      () => widget.store.toggleFavorite(pet.id),
+                    );
+                    if (saved && context.mounted && !widget.store.online) {
                       showActionFeedback(
                         context,
                         widget.store.isFavorite(pet.id)
@@ -1391,14 +1426,7 @@ class _PublishPageState extends State<PublishPage> {
         ),
         if (photo != null) ...[
           const SizedBox(height: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: storedPhoto(
-              photo!,
-              height: 190,
-              fit: kIsWeb ? BoxFit.contain : BoxFit.cover,
-            ),
-          ),
+          ResponsivePhotoFrame(path: photo!, maxHeight: 260),
         ],
         const SizedBox(height: 8),
         OutlinedButton.icon(
@@ -1580,7 +1608,10 @@ class _CommunityPageState extends State<CommunityPage> {
                               : Text(person.city),
                           trailing: TextButton(
                             onPressed: () async {
-                              await widget.store.toggleFollow(person.id);
+                              await _performStoreAction(
+                                context,
+                                () => widget.store.toggleFollow(person.id),
+                              );
                             },
                             child: Text(
                               widget.store.isFollowing(person.id)
@@ -1597,60 +1628,129 @@ class _CommunityPageState extends State<CommunityPage> {
           const SizedBox(height: 8),
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   TextField(
                     controller: composer,
                     enabled: !publishing,
-                    minLines: 2,
-                    maxLines: 5,
+                    minLines: 3,
+                    maxLines: 6,
                     decoration: const InputDecoration(
                       hintText: 'O que você gostaria de compartilhar?',
                       border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
                       filled: false,
+                      contentPadding: EdgeInsets.zero,
                     ),
                   ),
-                  DropdownButtonFormField<CommunityPostCategory>(
-                    initialValue: draftCategory,
-                    isExpanded: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Categoria da publicação',
-                    ),
-                    items: CommunityPostCategory.values
-                        .map(
-                          (value) => DropdownMenuItem(
-                            value: value,
-                            child: Text(value.label),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: publishing
-                        ? null
-                        : (value) {
-                            if (value != null) {
-                              setState(() => draftCategory = value);
-                            }
-                          },
-                  ),
-                  if (photo != null)
-                    ClipRRect(
+                  const SizedBox(height: 14),
+                  Container(
+                    decoration: BoxDecoration(
+                      color: cream,
                       borderRadius: BorderRadius.circular(14),
-                      child: storedPhoto(
-                        photo!,
-                        height: 150,
-                        fit: kIsWeb ? BoxFit.contain : BoxFit.cover,
-                      ),
+                      border: Border.all(color: const Color(0xFFE8DDD3)),
                     ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.sell_outlined, size: 18, color: teal),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Categoria:',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF766A62),
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: DropdownButtonHideUnderline(
+                            child: DropdownButton<CommunityPostCategory>(
+                              value: draftCategory,
+                              isExpanded: true,
+                              icon: const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: teal,
+                              ),
+                              style: const TextStyle(
+                                color: Color(0xFF2C221E),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                              items: CommunityPostCategory.values
+                                  .map(
+                                    (value) => DropdownMenuItem(
+                                      value: value,
+                                      child: Text(value.label),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: publishing
+                                  ? null
+                                  : (value) {
+                                      if (value != null) {
+                                        setState(() => draftCategory = value);
+                                      }
+                                    },
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (photo != null) ...[
+                    const SizedBox(height: 14),
+                    Stack(
+                      children: [
+                        ResponsivePhotoFrame(path: photo!, maxHeight: 260),
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: CircleAvatar(
+                            backgroundColor: Colors.black54,
+                            radius: 16,
+                            child: IconButton(
+                              padding: EdgeInsets.zero,
+                              constraints: const BoxConstraints(),
+                              icon: const Icon(
+                                Icons.close,
+                                size: 18,
+                                color: Colors.white,
+                              ),
+                              onPressed: () => setState(() => photo = null),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 14),
                   Row(
                     children: [
-                      IconButton(
+                      OutlinedButton.icon(
                         onPressed: publishing || choosingPhoto
                             ? null
                             : _chooseCommunityPhoto,
-                        tooltip: 'Adicionar foto à publicação',
-                        icon: const Icon(Icons.photo_outlined),
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(color: Color(0xFFE8DDD3)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: Icon(
+                          photo != null
+                              ? Icons.photo_library
+                              : Icons.photo_outlined,
+                          size: 20,
+                        ),
+                        label: Text(photo != null ? 'Foto anexada' : 'Foto'),
                       ),
                       const Spacer(),
                       FilledButton.icon(
@@ -1662,11 +1762,13 @@ class _CommunityPageState extends State<CommunityPage> {
                       ),
                     ],
                   ),
-                  if (draftError != null)
+                  if (draftError != null) ...[
+                    const SizedBox(height: 8),
                     Text(
                       draftError!,
                       style: const TextStyle(color: statusLost),
                     ),
+                  ],
                 ],
               ),
             ),
@@ -1772,7 +1874,10 @@ class PostCard extends StatelessWidget {
                 if (!mine && author != null)
                   TextButton(
                     onPressed: () async {
-                      await store.toggleFollow(author.id);
+                      await _performStoreAction(
+                        context,
+                        () => store.toggleFollow(author.id),
+                      );
                     },
                     child: Text(
                       store.isFollowing(author.id) ? 'Seguindo' : 'Seguir',
@@ -1817,16 +1922,8 @@ class PostCard extends StatelessWidget {
             ),
             Text(post.text),
             if (post.photo != null) ...[
-              const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: storedPhoto(
-                  post.photo!,
-                  width: double.infinity,
-                  height: 220,
-                  fit: kIsWeb ? BoxFit.contain : BoxFit.cover,
-                ),
-              ),
+              const SizedBox(height: 12),
+              ResponsivePhotoFrame(path: post.photo!, maxHeight: 420),
             ],
             const Divider(height: 22),
             Row(
@@ -1836,8 +1933,11 @@ class PostCard extends StatelessWidget {
                       ? 'Descurtir publicação'
                       : 'Curtir publicação',
                   onPressed: () async {
-                    await store.toggleLike(post.id);
-                    if (context.mounted) {
+                    final saved = await _performStoreAction(
+                      context,
+                      () => store.toggleLike(post.id),
+                    );
+                    if (saved && context.mounted && !store.online) {
                       showActionFeedback(
                         context,
                         post.likes.contains(store.currentUserId)
@@ -1888,7 +1988,38 @@ class PostCard extends StatelessWidget {
         ],
       ),
     );
-    if (yes == true) await store.deletePost(post.id);
+    if (yes == true && context.mounted) {
+      await _performStoreAction(context, () => store.deletePost(post.id));
+    }
+  }
+
+  Future<void> _confirmDeleteComment(
+    BuildContext context,
+    String commentId,
+  ) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Excluir comentário?'),
+        content: const Text('Esse comentário será removido da publicação.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+    if (yes == true && context.mounted) {
+      await _performStoreAction(
+        context,
+        () => store.deleteComment(post.id, commentId),
+      );
+    }
   }
 
   Future<void> _showComments(BuildContext context) async {
@@ -1904,66 +2035,112 @@ class PostCard extends StatelessWidget {
           bottom: MediaQuery.of(context).viewInsets.bottom + 16,
         ),
         child: SafeArea(
-          child: SizedBox(
-            height: MediaQuery.of(context).size.height * .68,
-            child: Column(
-              children: [
-                const Text(
-                  'Comentários',
-                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: AnimatedBuilder(
-                    animation: store,
-                    builder: (context, _) {
-                      final current = store.posts
-                          .where((p) => p.id == post.id)
-                          .firstOrNull;
-                      final comments = current?.comments ?? [];
-                      return comments.isEmpty
-                          ? const Center(
-                              child: Text('Seja a primeira pessoa a comentar.'),
-                            )
-                          : ListView(
-                              children: comments.map((comment) {
-                                final user = store.userById(comment.authorId);
-                                return ListTile(
-                                  leading: Avatar(user: user, size: 36),
-                                  title: Text(
-                                    user?.name ?? 'Usuário',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  subtitle: Text(comment.text),
-                                );
-                              }).toList(),
-                            );
-                    },
-                  ),
-                ),
-                Row(
+          child: Material(
+            color: Colors.white,
+            elevation: 10,
+            shadowColor: Colors.black.withValues(alpha: .22),
+            borderRadius: BorderRadius.circular(22),
+            clipBehavior: Clip.antiAlias,
+            child: SizedBox(
+              height: MediaQuery.of(context).size.height * .68,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: controller,
-                        decoration: const InputDecoration(
-                          hintText: 'Escreva um comentário',
-                        ),
+                    const Text(
+                      'Comentários',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    IconButton.filled(
-                      onPressed: () async {
-                        await store.addComment(post.id, controller.text);
-                        controller.clear();
-                      },
-                      icon: const Icon(Icons.send),
+                    const SizedBox(height: 12),
+                    Expanded(
+                      child: AnimatedBuilder(
+                        animation: store,
+                        builder: (context, _) {
+                          final current = store.posts
+                              .where((p) => p.id == post.id)
+                              .firstOrNull;
+                          final comments = current?.comments ?? [];
+                          return comments.isEmpty
+                              ? const Center(
+                                  child: Text(
+                                    'Seja a primeira pessoa a comentar.',
+                                  ),
+                                )
+                              : ListView.separated(
+                                  itemCount: comments.length,
+                                  separatorBuilder: (context, index) =>
+                                      const Divider(
+                                        key: ValueKey('comment-divider'),
+                                        height: 1,
+                                        indent: 56,
+                                        endIndent: 8,
+                                        color: Color(0xFFE8DDD3),
+                                      ),
+                                  itemBuilder: (context, index) {
+                                    final comment = comments[index];
+                                    final user = store.userById(
+                                      comment.authorId,
+                                    );
+                                    final canDelete =
+                                        comment.authorId == store.currentUserId;
+                                    return ListTile(
+                                      leading: Avatar(user: user, size: 36),
+                                      title: Text(
+                                        user?.name ?? 'Usuário',
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      subtitle: Text(comment.text),
+                                      trailing: canDelete
+                                          ? IconButton(
+                                              tooltip: 'Excluir comentário',
+                                              onPressed: () =>
+                                                  _confirmDeleteComment(
+                                                    context,
+                                                    comment.id,
+                                                  ),
+                                              icon: const Icon(
+                                                Icons.delete_outline,
+                                                color: statusLost,
+                                              ),
+                                            )
+                                          : null,
+                                    );
+                                  },
+                                );
+                        },
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: controller,
+                            decoration: const InputDecoration(
+                              hintText: 'Escreva um comentário',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filled(
+                          onPressed: () async {
+                            final saved = await _performStoreAction(
+                              context,
+                              () => store.addComment(post.id, controller.text),
+                            );
+                            if (saved && context.mounted) controller.clear();
+                          },
+                          icon: const Icon(Icons.send),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -1994,11 +2171,14 @@ class ProfilePage extends StatelessWidget {
       final userPets = store.pets
           .where((pet) => pet.ownerId == user.id)
           .toList();
-      final userPosts =
+      final allUserPosts =
           store.posts.where((post) => post.authorId == user.id).toList()
             ..sort((first, second) => second.time.compareTo(first.time));
-      final galleryPosts = userPosts
+      final galleryPosts = allUserPosts
           .where((post) => post.isPetGallery)
+          .toList();
+      final userPosts = allUserPosts
+          .where((post) => !post.isPetGallery)
           .toList();
       final petCount = userPets.length + galleryPosts.length;
       return SafeArea(
@@ -2033,7 +2213,10 @@ class ProfilePage extends StatelessWidget {
                       },
                       onFollow: store.currentUserId == null
                           ? null
-                          : () => store.toggleFollow(user.id),
+                          : () => _performStoreAction(
+                              context,
+                              () => store.toggleFollow(user.id),
+                            ),
                       isFollowing: store.isFollowing(user.id),
                       metrics: [
                         _ProfileMetricData(
@@ -2090,6 +2273,11 @@ class ProfilePage extends StatelessWidget {
                       onOpenPost: (post) =>
                           _showProfilePost(context, store, post),
                     ),
+                    if (store.onlineNotice case final notice? when isOwner)
+                      ListTile(
+                        leading: const Icon(Icons.cloud_off_outlined),
+                        title: Text(notice),
+                      ),
                     if (isOwner && store.localSync.available)
                       OutlinedButton.icon(
                         icon: const Icon(Icons.sync),
@@ -2136,7 +2324,10 @@ class ProfilePage extends StatelessWidget {
                           child: PetCard(
                             pet: pet,
                             isFavorite: store.isFavorite(pet.id),
-                            onFavorite: () => store.toggleFavorite(pet.id),
+                            onFavorite: () => _performStoreAction(
+                              context,
+                              () => store.toggleFavorite(pet.id),
+                            ),
                             onTap: () => onOpenPet(pet.id),
                           ),
                         ),
@@ -2569,7 +2760,7 @@ class _ProfileGalleryCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF8F3),
+                color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
               ),
               child: const Row(
@@ -2855,7 +3046,10 @@ class _ProfilePeopleSheet extends StatelessWidget {
                         trailing: isMe
                             ? const Chip(label: Text('Você'))
                             : TextButton(
-                                onPressed: () => store.toggleFollow(person.id),
+                                onPressed: () => _performStoreAction(
+                                  context,
+                                  () => store.toggleFollow(person.id),
+                                ),
                                 child: Text(
                                   store.isFollowing(person.id)
                                       ? 'Seguindo'
@@ -2961,8 +3155,10 @@ class _ProfileAnimalsSheet extends StatelessWidget {
                                   child: PetCard(
                                     pet: pet,
                                     isFavorite: store.isFavorite(pet.id),
-                                    onFavorite: () =>
-                                        store.toggleFavorite(pet.id),
+                                    onFavorite: () => _performStoreAction(
+                                      context,
+                                      () => store.toggleFavorite(pet.id),
+                                    ),
                                     onTap: () => onOpenPet(pet.id),
                                   ),
                                 );
@@ -3002,7 +3198,9 @@ class _ProfilePostsSheet extends StatelessWidget {
             animation: store,
             builder: (context, _) {
               final count = store.posts
-                  .where((post) => post.authorId == user.id)
+                  .where(
+                    (post) => post.authorId == user.id && !post.isPetGallery,
+                  )
                   .length;
               return _ProfileSheetHeader(
                 title: 'Publicações',
@@ -3017,7 +3215,10 @@ class _ProfilePostsSheet extends StatelessWidget {
               builder: (context, _) {
                 final posts =
                     store.posts
-                        .where((post) => post.authorId == user.id)
+                        .where(
+                          (post) =>
+                              post.authorId == user.id && !post.isPetGallery,
+                        )
                         .toList()
                       ..sort((a, b) => b.time.compareTo(a.time));
                 if (posts.isEmpty) {

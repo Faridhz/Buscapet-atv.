@@ -3,9 +3,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -14,6 +18,7 @@ import 'community_profiles.dart';
 import 'local_sync_records.dart';
 import 'models.dart';
 
+part 'cloud_app_store.dart';
 part 'local_profile_sync.dart';
 
 class AppStore extends ChangeNotifier {
@@ -32,6 +37,12 @@ class AppStore extends ChangeNotifier {
   Future<void> _pendingWrites = Future<void>.value();
   final http.Client? syncClient;
   late final localSync = LocalProfileSync._(this, syncClient);
+  bool get online => false;
+  String? get onlineNotice => null;
+
+  Future<String?> resetOnlinePassword(String email) async =>
+      'A recuperação de senha está disponível na edição online.';
+
   void _syncChanged() => notifyListeners();
 
   @override
@@ -193,13 +204,37 @@ class AppStore extends ChangeNotifier {
       }
       completedMigrations['sphynx_pet_version'] = 1;
     }
-    if (await _prefs.getInt('ana_clara_profile_version') != 1) {
+    if (await _prefs.getInt('ana_clara_profile_version') != 2) {
       final ana = userById('u-demo');
       if (ana != null) {
-        ana.name = 'Anca Clara';
+        ana.name = 'Ana Clara';
         ana.photo = 'assets/demo/community/anca_clara.jpg';
       }
-      completedMigrations['ana_clara_profile_version'] = 1;
+      completedMigrations['ana_clara_profile_version'] = 2;
+    }
+    if (await _prefs.getInt('pingo_location_species_version') != 1) {
+      final pingo = _firstOrNull(
+        pets,
+        (pet) => pet.id == 'demo-pingo-rua-da-areia',
+      );
+      if (pingo != null) {
+        pingo.species = 'Jabuti';
+        pingo.breed = 'Jabuti-piranga';
+        pingo.description =
+            'Anúncio demonstrativo. Pingo é um jabuti de casco escuro, '
+            'com manchas claras e marcas alaranjadas na cabeça e nas patas. '
+            'Último local visto: Rua da Areia, no Centro de João Pessoa.';
+        pingo.city = 'João Pessoa/PB — Centro';
+        pingo.lastSeen = 'Rua da Areia, Centro';
+        pingo.color = 'Casco escuro, manchas claras e marcas alaranjadas';
+        pingo.size = 'Médio';
+        pingo.sex = 'Não informado';
+        pingo.age = 'Não informada';
+        pingo.collar = 'Sem identificação';
+        pingo.latitude = -7.1154511;
+        pingo.longitude = -34.8871166;
+      }
+      completedMigrations['pingo_location_species_version'] = 1;
     }
     if (await _prefs.getInt('juliana_rafael_photo_version') != 1) {
       for (final entry in <String, String>{
@@ -242,6 +277,20 @@ class AppStore extends ChangeNotifier {
         );
       }
       completedMigrations['professional_profiles_version'] = 1;
+    }
+    if (await _prefs.getInt('community_profile_photos_version') != 1) {
+      for (final entry in communityProfiles.entries) {
+        final user = userById(entry.key);
+        if (user == null) continue;
+        if (user.photo == null || user.photo!.startsWith('assets/demo/pets/')) {
+          user.photo = entry.value.image;
+        }
+      }
+      completedMigrations['community_profile_photos_version'] = 1;
+    }
+    if (await _prefs.getInt('ana_clara_pets_restore_version') != 1) {
+      _restoreAnaClaraPets();
+      completedMigrations['ana_clara_pets_restore_version'] = 1;
     }
     if (userById(currentUserId) == null) currentUserId = null;
     if (await _prefs.getInt('pet_gallery_migration') != 1) {
@@ -413,6 +462,22 @@ class AppStore extends ChangeNotifier {
       }
     }
 
+    return changed;
+  }
+
+  bool _restoreAnaClaraPets() {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final demoPets = [
+      DemoContent.presentationPet(now),
+      ...DemoContent.initialPets(now),
+      ...DemoContent.additionalPets(now),
+    ].where((pet) => pet.ownerId == 'u-demo');
+    var changed = false;
+    for (final pet in demoPets) {
+      if (pets.any((existing) => existing.id == pet.id)) continue;
+      pets.add(pet);
+      changed = true;
+    }
     return changed;
   }
 
@@ -847,6 +912,19 @@ class AppStore extends ChangeNotifier {
         time: DateTime.now().millisecondsSinceEpoch,
       ),
     );
+    await _save();
+    notifyListeners();
+  }
+
+  Future<void> deleteComment(String postId, String commentId) async {
+    final post = _firstOrNull(posts, (p) => p.id == postId);
+    final me = currentUserId;
+    if (post == null || me == null) return;
+    final index = post.comments.indexWhere(
+      (comment) => comment.id == commentId && comment.authorId == me,
+    );
+    if (index < 0) return;
+    post.comments.removeAt(index);
     await _save();
     notifyListeners();
   }

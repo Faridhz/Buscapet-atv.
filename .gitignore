@@ -33,6 +33,7 @@ migrate_working_dir/
 /build/
 /android/.kotlin/
 /android/.gradle/
+/android/local.properties
 /coverage/
 
 # Symbolication related
@@ -48,3 +49,10 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Configuração local da edição online
+firebase-*.local.json
+.firebase/
+.firebaserc
+firebase-debug*.log
+firestore-debug.log

@@ -24,8 +24,11 @@ class PetDetailPage extends StatelessWidget {
                   ? 'Remover dos favoritos'
                   : 'Adicionar aos favoritos',
               onPressed: () async {
-                await store.toggleFavorite(pet.id);
-                if (context.mounted) {
+                final saved = await _performStoreAction(
+                  context,
+                  () => store.toggleFavorite(pet.id),
+                );
+                if (saved && context.mounted && !store.online) {
                   showActionFeedback(
                     context,
                     store.isFavorite(pet.id)
@@ -49,168 +52,195 @@ class PetDetailPage extends StatelessWidget {
             PetPhoto(pet: pet, height: 280, emojiSize: 96),
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      StatusBadge(status: pet.status),
-                      const SizedBox(width: 10),
-                      Text(
-                        timeAgo(pet.time),
-                        style: const TextStyle(color: Color(0xFF766A62)),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  _info(
-                    'Espécie',
-                    '${speciesEmoji(pet.species)} ${pet.species}',
-                  ),
-                  if (pet.breed.isNotEmpty) _info('Raça', pet.breed),
-                  if (pet.color.isNotEmpty) _info('Cor', pet.color),
-                  if (pet.size.isNotEmpty) _info('Porte', pet.size),
-                  if (pet.sex.isNotEmpty) _info('Sexo', pet.sex),
-                  if (pet.age.isNotEmpty) _info('Idade aproximada', pet.age),
-                  if (pet.collar.isNotEmpty)
-                    _info('Coleira / identificação', pet.collar),
-                  if (pet.city.isNotEmpty) _info('Cidade', pet.city),
-                  if (pet.eventTime != null)
-                    _info(
-                      pet.status == PetStatus.found
-                          ? 'Encontrado em'
-                          : 'Desapareceu em',
-                      dateTimeLabel(pet.eventTime!),
-                    ),
-                  if (pet.lastSeen.isNotEmpty)
-                    _info(
-                      pet.status == PetStatus.found
-                          ? 'Local encontrado'
-                          : 'Visto por último em',
-                      pet.lastSeen,
-                    ),
-                  if (pet.latitude != null && pet.longitude != null) ...[
-                    const SizedBox(height: 8),
-                    PetLocationMap(
-                      latitude: pet.latitude!,
-                      longitude: pet.longitude!,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFE8DDD3)),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x14000000),
+                      blurRadius: 12,
+                      offset: Offset(0, 4),
                     ),
                   ],
-                  const SizedBox(height: 14),
-                  const Text(
-                    'Descrição',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(pet.description),
-                  const SizedBox(height: 18),
-                  _PetTimeline(store: store, pet: pet),
-                  if (pet.status != PetStatus.reunited) ...[
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: () => showDialog<void>(
-                          context: context,
-                          builder: (_) =>
-                              _AddSightingDialog(store: store, pet: pet),
-                        ),
-                        icon: const Icon(Icons.visibility_outlined),
-                        label: const Text('Registrar avistamento'),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  Row(
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Avatar(user: owner, size: 44),
-                      const SizedBox(width: 10),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                      Row(
                         children: [
+                          StatusBadge(status: pet.status),
+                          const SizedBox(width: 10),
                           Text(
-                            owner?.name ?? 'Usuário',
-                            style: const TextStyle(fontWeight: FontWeight.w600),
-                          ),
-                          const Text(
-                            'Anunciante',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: Color(0xFF766A62),
-                            ),
+                            timeAgo(pet.time),
+                            style: const TextStyle(color: Color(0xFF766A62)),
                           ),
                         ],
                       ),
+                      const SizedBox(height: 14),
+                      _info(
+                        'Espécie',
+                        '${speciesEmoji(pet.species)} ${pet.species}',
+                      ),
+                      if (pet.breed.isNotEmpty) _info('Raça', pet.breed),
+                      if (pet.color.isNotEmpty) _info('Cor', pet.color),
+                      if (pet.size.isNotEmpty) _info('Porte', pet.size),
+                      if (pet.sex.isNotEmpty) _info('Sexo', pet.sex),
+                      if (pet.age.isNotEmpty)
+                        _info('Idade aproximada', pet.age),
+                      if (pet.collar.isNotEmpty)
+                        _info('Coleira / identificação', pet.collar),
+                      if (pet.city.isNotEmpty) _info('Cidade', pet.city),
+                      if (pet.eventTime != null)
+                        _info(
+                          pet.status == PetStatus.found
+                              ? 'Encontrado em'
+                              : 'Desapareceu em',
+                          dateTimeLabel(pet.eventTime!),
+                        ),
+                      if (pet.lastSeen.isNotEmpty)
+                        _info(
+                          pet.status == PetStatus.found
+                              ? 'Local encontrado'
+                              : 'Visto por último em',
+                          pet.lastSeen,
+                        ),
+                      if (pet.latitude != null && pet.longitude != null) ...[
+                        const SizedBox(height: 8),
+                        PetLocationMap(
+                          latitude: pet.latitude!,
+                          longitude: pet.longitude!,
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      const Text(
+                        'Descrição',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(pet.description),
+                      const SizedBox(height: 18),
+                      _PetTimeline(store: store, pet: pet),
+                      if (pet.status != PetStatus.reunited) ...[
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            onPressed: () => showDialog<void>(
+                              context: context,
+                              builder: (_) =>
+                                  _AddSightingDialog(store: store, pet: pet),
+                            ),
+                            icon: const Icon(Icons.visibility_outlined),
+                            label: const Text('Registrar avistamento'),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 20),
+                      Row(
+                        children: [
+                          Avatar(user: owner, size: 44),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                owner?.name ?? 'Usuário',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const Text(
+                                'Anunciante',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF766A62),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      if (pet.phone.replaceAll(RegExp(r'\D'), '').isNotEmpty &&
+                          pet.status != PetStatus.reunited) ...[
+                        const SizedBox(height: 16),
+                        _ProtectedContact(phone: pet.phone),
+                      ],
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: OutlinedButton.icon(
+                          onPressed: () => SharePlus.instance.share(
+                            ShareParams(text: _shareText(pet)),
+                          ),
+                          icon: const Icon(Icons.share_outlined),
+                          label: const Text('Compartilhar anúncio'),
+                        ),
+                      ),
+                      if (!isMine) ...[
+                        const SizedBox(height: 4),
+                        Align(
+                          alignment: Alignment.center,
+                          child: TextButton.icon(
+                            onPressed: store.hasReported(pet.id)
+                                ? null
+                                : () => _openReport(context, pet),
+                            icon: Icon(
+                              store.hasReported(pet.id)
+                                  ? Icons.check_circle_outline
+                                  : Icons.flag_outlined,
+                            ),
+                            label: Text(
+                              store.hasReported(pet.id)
+                                  ? 'Denúncia registrada'
+                                  : 'Denunciar anúncio',
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (isMine && pet.status == PetStatus.lost) ...[
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: () async {
+                              final saved = await _performStoreAction(
+                                context,
+                                () =>
+                                    store.setPetStatus(pet.id, PetStatus.found),
+                              );
+                              if (saved && context.mounted) {
+                                showActionFeedback(
+                                  context,
+                                  'Animal marcado como encontrado.',
+                                );
+                              }
+                            },
+                            icon: const Icon(Icons.celebration),
+                            label: const Text('Marcar como encontrado'),
+                          ),
+                        ),
+                      ],
+                      if (isMine)
+                        Align(
+                          alignment: Alignment.center,
+                          child: TextButton(
+                            onPressed: () => _confirmDelete(context, pet),
+                            child: const Text(
+                              'Excluir anúncio',
+                              style: TextStyle(color: statusLost),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
-                  if (pet.phone.replaceAll(RegExp(r'\D'), '').isNotEmpty &&
-                      pet.status != PetStatus.reunited) ...[
-                    const SizedBox(height: 16),
-                    _ProtectedContact(phone: pet.phone),
-                  ],
-                  const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => SharePlus.instance.share(
-                        ShareParams(text: _shareText(pet)),
-                      ),
-                      icon: const Icon(Icons.share_outlined),
-                      label: const Text('Compartilhar anúncio'),
-                    ),
-                  ),
-                  if (!isMine) ...[
-                    const SizedBox(height: 4),
-                    Align(
-                      alignment: Alignment.center,
-                      child: TextButton.icon(
-                        onPressed: store.hasReported(pet.id)
-                            ? null
-                            : () => _openReport(context, pet),
-                        icon: Icon(
-                          store.hasReported(pet.id)
-                              ? Icons.check_circle_outline
-                              : Icons.flag_outlined,
-                        ),
-                        label: Text(
-                          store.hasReported(pet.id)
-                              ? 'Denúncia registrada'
-                              : 'Denunciar anúncio',
-                        ),
-                      ),
-                    ),
-                  ],
-                  if (isMine && pet.status == PetStatus.lost) ...[
-                    const SizedBox(height: 8),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: () async {
-                          await store.setPetStatus(pet.id, PetStatus.found);
-                          if (context.mounted) {
-                            showActionFeedback(
-                              context,
-                              'Animal marcado como encontrado.',
-                            );
-                          }
-                        },
-                        icon: const Icon(Icons.celebration),
-                        label: const Text('Marcar como encontrado'),
-                      ),
-                    ),
-                  ],
-                  if (isMine)
-                    Align(
-                      alignment: Alignment.center,
-                      child: TextButton(
-                        onPressed: () => _confirmDelete(context, pet),
-                        child: const Text(
-                          'Excluir anúncio',
-                          style: TextStyle(color: statusLost),
-                        ),
-                      ),
-                    ),
-                ],
+                ),
               ),
             ),
           ],
@@ -290,9 +320,12 @@ class PetDetailPage extends StatelessWidget {
         ],
       ),
     );
-    if (yes == true) {
-      await store.deletePet(pet.id);
-      if (context.mounted) Navigator.pop(context);
+    if (yes == true && context.mounted) {
+      final deleted = await _performStoreAction(
+        context,
+        () => store.deletePet(pet.id),
+      );
+      if (deleted && context.mounted) Navigator.pop(context);
     }
   }
 }
@@ -438,12 +471,20 @@ class _ReportPetDialogState extends State<_ReportPetDialog> {
   Future<void> _save() async {
     if (saving) return;
     setState(() => saving = true);
-    final sent = await widget.store.reportPet(
-      petId: widget.pet.id,
-      reason: reason,
-      details: details.text,
-    );
-    if (mounted) Navigator.pop(context, sent);
+    var sent = false;
+    final saved = await _performStoreAction(context, () async {
+      sent = await widget.store.reportPet(
+        petId: widget.pet.id,
+        reason: reason,
+        details: details.text,
+      );
+    });
+    if (!mounted) return;
+    if (saved) {
+      Navigator.pop(context, sent);
+    } else {
+      setState(() => saving = false);
+    }
   }
 
   @override
@@ -591,7 +632,7 @@ class _TimelineItem extends StatelessWidget {
     padding: const EdgeInsets.only(bottom: 10),
     child: DecoratedBox(
       decoration: BoxDecoration(
-        color: const Color(0xFFFFFAF7),
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: const Color(0xFFF0E6DE)),
       ),
@@ -723,15 +764,23 @@ class _AddSightingDialogState extends State<_AddSightingDialog> {
   Future<void> _save() async {
     if (location.text.trim().isEmpty || saving) return;
     setState(() => saving = true);
-    await widget.store.addSighting(
-      petId: widget.pet.id,
-      location: location.text,
-      note: note.text,
-      time: sightingTime.millisecondsSinceEpoch,
-      latitude: selectedLocation?.latitude,
-      longitude: selectedLocation?.longitude,
+    final saved = await _performStoreAction(
+      context,
+      () => widget.store.addSighting(
+        petId: widget.pet.id,
+        location: location.text,
+        note: note.text,
+        time: sightingTime.millisecondsSinceEpoch,
+        latitude: selectedLocation?.latitude,
+        longitude: selectedLocation?.longitude,
+      ),
     );
-    if (mounted) Navigator.pop(context);
+    if (!mounted) return;
+    if (saved) {
+      Navigator.pop(context);
+    } else {
+      setState(() => saving = false);
+    }
   }
 
   @override

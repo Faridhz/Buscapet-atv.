@@ -14,6 +14,115 @@ import 'package:buscapet_flutter/community_categories.dart';
 import 'package:buscapet_flutter/main.dart';
 
 void main() {
+  testWidgets('marca usa lockup consistente e mídia respeita o quadro', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              BuscaPetBrand(),
+              SizedBox(
+                width: 360,
+                child: ResponsivePhotoFrame(path: 'assets/demo/pets/mel.png'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final wordmark = find.byWidgetPredicate(
+      (widget) => widget is RichText && widget.text.toPlainText() == 'buscaPET',
+    );
+    expect(wordmark, findsOneWidget);
+    expect(tester.widget<RichText>(wordmark).text.toPlainText(), 'buscaPET');
+    expect(
+      tester.getSize(find.byType(ResponsivePhotoFrame)),
+      const Size(360, 202.5),
+    );
+    expect(tester.widget<Image>(find.byType(Image)).fit, BoxFit.contain);
+  });
+
+  testWidgets('modo local deixa claro que a apresentação não publica dados', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: Scaffold(body: LocalModeNotice())),
+    );
+
+    expect(find.text('Modo local'), findsOneWidget);
+    expect(
+      find.text('Demonstração no dispositivo. Os dados não são publicados.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('comentários usam painel branco e permitem excluir o próprio', (
+    tester,
+  ) async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
+    final store = AppStore()
+      ..users.add(
+        PetUser(
+          id: 'comment-owner',
+          name: 'Pessoa comentarista',
+          email: 'comentario@example.invalid',
+          password: '',
+          city: '',
+        ),
+      )
+      ..currentUserId = 'comment-owner';
+    final post = PetPost(
+      id: 'comment-post',
+      authorId: 'comment-owner',
+      text: 'Publicação com comentário',
+      time: 1,
+      comments: [
+        PetComment(
+          id: 'comment-1',
+          authorId: 'comment-owner',
+          text: 'Comentário removível',
+          time: 1,
+        ),
+        PetComment(
+          id: 'comment-2',
+          authorId: 'comment-owner',
+          text: 'Segundo comentário',
+          time: 2,
+        ),
+      ],
+    );
+    store.posts.add(post);
+    addTearDown(store.dispose);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: PostCard(store: store, post: post),
+        ),
+      ),
+    );
+    await tester.tap(find.text('2 comentários'));
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Excluir comentário'), findsNWidgets(2));
+    expect(find.byKey(const ValueKey('comment-divider')), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is Material &&
+            widget.color == Colors.white &&
+            widget.elevation == 10,
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('fotos na busca ficam centralizadas e em tamanho uniforme', (
     tester,
   ) async {
@@ -305,17 +414,13 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('profile-stat-Publicações')));
     await tester.pumpAndSettle();
+    expect(find.text('1 publicação'), findsOneWidget);
     expect(find.text('Publicação de teste'), findsWidgets);
-    expect(find.text('Foto do pet'), findsWidgets);
+    expect(find.text('Foto do pet'), findsNothing);
     await tester.tap(find.byTooltip('Fechar'));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('Foto do pet'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('Foto do pet'), findsOneWidget);
+    expect(find.byTooltip('Foto do pet'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Pet anunciado'),
       300,
@@ -439,7 +544,7 @@ void main() {
     await store.init();
 
     expect(store.userById('u-carlos')?.name, 'Dr. Dolittle');
-    expect(store.userById('u-demo')?.name, 'Anca Clara');
+    expect(store.userById('u-demo')?.name, 'Ana Clara');
     expect(
       store.userById('u-demo')?.photo,
       'assets/demo/community/anca_clara.jpg',
@@ -455,6 +560,14 @@ void main() {
     expect(
       store.userById('u-educador')?.photo,
       'assets/demo/community/rafael_monteiro.png',
+    );
+    expect(
+      store.userById('u-vet-camila')?.photo,
+      'assets/demo/community/veterinaria.png',
+    );
+    expect(
+      store.userById('u-projeto')?.photo,
+      'assets/demo/community/protetores.png',
     );
     expect(store.userById('u-juliana')?.name, 'Juliana Rocha');
     expect(
@@ -650,5 +763,43 @@ void main() {
     expect(restored.latitude, pet.latitude);
     expect(restored.sightings.single.note, 'Visto');
     expect(restored.status, PetStatus.lost);
+  });
+
+  test(
+    'conteúdo demonstrativo distribui publicações e identifica Ana Clara',
+    () {
+      final users = DemoContent.initialUsers();
+      expect(
+        users.singleWhere((user) => user.id == 'u-demo').name,
+        'Ana Clara',
+      );
+
+      final posts = [
+        ...DemoContent.initialPosts(1000000),
+        ...DemoContent.additionalPosts(1000000),
+      ].where((post) => !post.isPetGallery);
+      final counts = <String, int>{};
+      for (final post in posts) {
+        counts.update(post.authorId, (count) => count + 1, ifAbsent: () => 1);
+      }
+
+      expect(counts['u-demo'], 1);
+      expect(counts['u-vet-camila'], 3);
+      expect(counts['u-educador'], 2);
+      expect(counts['u-projeto'], 2);
+      expect(counts['u-juliana'], 2);
+      expect(counts['u-carlos'], 2);
+    },
+  );
+
+  test('Patas de Jampa mantém a foto do perfil demonstrativo', () {
+    final users = {
+      for (final user in DemoContent.additionalUsers()) user.id: user,
+    };
+    expect(users['u-projeto']?.photo, 'assets/demo/community/protetores.png');
+    expect(
+      users['u-vet-camila']?.photo,
+      'assets/demo/community/veterinaria.png',
+    );
   });
 }

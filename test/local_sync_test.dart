@@ -6,6 +6,7 @@ import 'package:buscapet_flutter/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
@@ -34,10 +35,65 @@ void main() {
         (pet) => pet.id == 'demo-pingo-rua-da-areia',
       );
       expect(pingo.status, PetStatus.lost);
-      expect(pingo.lastSeen, 'Rua da Areia');
+      expect(pingo.lastSeen, 'Rua da Areia, Centro');
       expect(pingo.phone, isEmpty);
     },
   );
+
+  test(
+    'anúncio do Pingo informa a espécie e a localização no Centro',
+    () async {
+      SharedPreferencesAsyncPlatform.instance =
+          InMemorySharedPreferencesAsync.empty();
+      addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
+      final store = AppStore();
+      addTearDown(store.dispose);
+      await store.init();
+
+      final pingo = store.pets.singleWhere(
+        (pet) => pet.id == 'demo-pingo-rua-da-areia',
+      );
+      expect(pingo.species, 'Jabuti');
+      expect(pingo.breed, 'Jabuti-piranga');
+      expect(pingo.city, 'João Pessoa/PB — Centro');
+      expect(pingo.lastSeen, 'Rua da Areia, Centro');
+      expect(pingo.latitude, closeTo(-7.1154511, 0.000001));
+      expect(pingo.longitude, closeTo(-34.8871166, 0.000001));
+      expect(pingo.description, contains('casco escuro'));
+    },
+  );
+
+  test('migração atualiza o anúncio antigo do Pingo', () async {
+    SharedPreferencesAsyncPlatform.instance =
+        InMemorySharedPreferencesAsync.empty();
+    addTearDown(() => SharedPreferencesAsyncPlatform.instance = null);
+    final first = AppStore();
+    addTearDown(first.dispose);
+    await first.init();
+    final pingo =
+        first.pets.singleWhere((pet) => pet.id == 'demo-pingo-rua-da-areia')
+          ..species = 'Outro'
+          ..breed = ''
+          ..city = 'João Pessoa/PB'
+          ..lastSeen = 'Rua da Areia'
+          ..latitude = null
+          ..longitude = null;
+    await first.setPetStatus(pingo.id, pingo.status);
+    final prefs = SharedPreferencesAsync();
+    await prefs.setInt('pingo_location_species_version', 0);
+
+    final reopened = AppStore();
+    addTearDown(reopened.dispose);
+    await reopened.init();
+    final restored = reopened.pets.singleWhere(
+      (pet) => pet.id == 'demo-pingo-rua-da-areia',
+    );
+    expect(restored.species, 'Jabuti');
+    expect(restored.breed, 'Jabuti-piranga');
+    expect(restored.lastSeen, 'Rua da Areia, Centro');
+    expect(restored.latitude, closeTo(-7.1154511, 0.000001));
+    expect(restored.longitude, closeTo(-34.8871166, 0.000001));
+  });
 
   test('refuses to overwrite a newer server edit with an older edit', () {
     final original = {'profile:name': 'Original'};

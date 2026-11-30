@@ -1,0 +1,50 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "profiles",
+      "fieldPath": "photo",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "pets",
+      "fieldPath": "photo",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "posts",
+      "fieldPath": "photo",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "pets",
+      "fieldPath": "sightings",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "pets",
+      "fieldPath": "phone",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "pets",
+      "fieldPath": "description",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "posts",
+      "fieldPath": "likes",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "posts",
+      "fieldPath": "comments",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "posts",
+      "fieldPath": "text",
+      "indexes": []
+    }
+  ]
+}

@@ -1,5 +1,189 @@
 part of 'main.dart';
 
+class LocalModeNotice extends StatelessWidget {
+  const LocalModeNotice({super.key});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label:
+        'Modo local. Demonstração no dispositivo. Os dados não são publicados.',
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF5F6),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFB9D6DB)),
+      ),
+      child: const Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.phonelink_outlined, color: teal, size: 20),
+          SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Modo local',
+                  style: TextStyle(color: teal, fontWeight: FontWeight.w800),
+                ),
+                SizedBox(height: 2),
+                Text(
+                  'Demonstração no dispositivo. Os dados não são publicados.',
+                  style: TextStyle(
+                    color: Color(0xFF486A70),
+                    fontSize: 12,
+                    height: 1.25,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class BuscaPetBrand extends StatelessWidget {
+  const BuscaPetBrand({
+    super.key,
+    this.compact = false,
+    this.tagline = 'Cuidado que aproxima',
+  });
+
+  final bool compact;
+  final String tagline;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final iconSize = compact ? 46.0 : 70.0;
+      final wordmarkSize = compact ? 21.0 : 34.0;
+      final availableWidth = constraints.maxWidth.isFinite
+          ? constraints.maxWidth
+          : iconSize + 16 + 220;
+      final textWidth = (availableWidth - iconSize - (compact ? 10 : 16))
+          .clamp(0.0, compact ? 190.0 : 220.0)
+          .toDouble();
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: iconSize,
+            height: iconSize,
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [orange, orangeDark],
+              ),
+              borderRadius: BorderRadius.circular(compact ? 15 : 22),
+              boxShadow: [
+                BoxShadow(
+                  color: orange.withValues(alpha: .22),
+                  blurRadius: compact ? 10 : 22,
+                  offset: Offset(0, compact ? 5 : 10),
+                ),
+              ],
+            ),
+            child: AnimatedSearchPaw(size: iconSize * .56),
+          ),
+          SizedBox(width: compact ? 10 : 16),
+          SizedBox(
+            width: textWidth,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                RichText(
+                  text: TextSpan(
+                    style: TextStyle(
+                      fontSize: wordmarkSize,
+                      height: .98,
+                      letterSpacing: compact ? -.4 : -.9,
+                      color: const Color(0xFF2C221E),
+                      fontWeight: FontWeight.w600,
+                    ),
+                    children: const [
+                      TextSpan(text: 'busca'),
+                      TextSpan(
+                        text: 'PET',
+                        style: TextStyle(
+                          color: orangeDark,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (tagline.isNotEmpty) ...[
+                  SizedBox(height: compact ? 4 : 8),
+                  Text(
+                    tagline,
+                    style: TextStyle(
+                      color: const Color(0xFF766A62),
+                      fontSize: compact ? 12 : 15,
+                      height: 1.15,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class ResponsivePhotoFrame extends StatelessWidget {
+  const ResponsivePhotoFrame({
+    super.key,
+    required this.path,
+    this.aspectRatio = 16 / 9,
+    this.maxHeight = 420,
+    this.fit = BoxFit.contain,
+    this.fallback,
+  });
+
+  final String path;
+  final double aspectRatio;
+  final double maxHeight;
+  final BoxFit fit;
+  final Widget? fallback;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final width = (constraints.maxWidth.isFinite ? constraints.maxWidth : 600)
+          .toDouble();
+      final height = min(width / aspectRatio, maxHeight);
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: ColoredBox(
+          color: const Color(0xFFF7F1EB),
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: storedPhoto(
+              path,
+              width: width,
+              height: height,
+              fit: fit,
+              alignment: Alignment.center,
+              fallback: fallback,
+            ),
+          ),
+        ),
+      );
+    },
+  );
+}
+
 class PetCard extends StatelessWidget {
   const PetCard({
     super.key,
@@ -193,7 +377,7 @@ class PetPhoto extends StatelessWidget {
           ? fallback
           : storedPhoto(
               pet.photo!,
-              fit: fit ?? (kIsWeb ? BoxFit.contain : BoxFit.cover),
+              fit: fit ?? BoxFit.cover,
               fallback: fallback,
             ),
     );

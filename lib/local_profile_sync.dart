@@ -16,7 +16,8 @@ class LocalProfileSync {
   String _status = 'Desconectada';
 
   bool get available =>
-      kIsWeb || defaultTargetPlatform == TargetPlatform.android;
+      !_store.online &&
+      (kIsWeb || defaultTargetPlatform == TargetPlatform.android);
   bool get configured =>
       _code != null &&
       _pairedAccount != null &&

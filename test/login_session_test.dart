@@ -1,4 +1,5 @@
 import 'package:buscapet_flutter/app_store.dart';
+import 'package:buscapet_flutter/demo_content.dart';
 import 'package:buscapet_flutter/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -156,6 +157,26 @@ void main() {
     },
   );
 
+  test('usuário remove somente o próprio comentário', () async {
+    final store = AppStore();
+    addTearDown(store.dispose);
+    await store.init();
+    expect(await store.login('demo@buscapet.com', '123456'), isNull);
+
+    final post = store.posts.first;
+    await store.addComment(post.id, 'Comentário temporário');
+    final commentId = post.comments.single.id;
+
+    final ownerId = store.currentUserId;
+    store.currentUserId = 'outro-usuario';
+    await store.deleteComment(post.id, commentId);
+    expect(post.comments.single.text, 'Comentário temporário');
+
+    store.currentUserId = ownerId;
+    await store.deleteComment(post.id, commentId);
+    expect(post.comments, isEmpty);
+  });
+
   test('conteúdo demonstrativo excluído continua excluído', () async {
     final first = AppStore();
     addTearDown(first.dispose);
@@ -172,6 +193,41 @@ void main() {
     await reopened.init();
     expect(reopened.posts.any((post) => post.id == postId), isFalse);
     expect(reopened.pets.any((pet) => pet.id == petId), isFalse);
+  });
+
+  test('migração restaura os animais demo da conta Ana Clara', () async {
+    final first = AppStore();
+    addTearDown(first.dispose);
+    await first.init();
+
+    final anaPetIds = first.pets
+        .where((pet) => pet.ownerId == 'u-demo')
+        .map((pet) => pet.id)
+        .toSet();
+    for (final petId in anaPetIds) {
+      await first.deletePet(petId);
+    }
+    final prefs = SharedPreferencesAsync();
+    await prefs.setInt('ana_clara_pets_restore_version', 0);
+
+    final reopened = AppStore();
+    addTearDown(reopened.dispose);
+    await reopened.init();
+
+    final restoredIds = reopened.pets
+        .where((pet) => pet.ownerId == 'u-demo')
+        .map((pet) => pet.id)
+        .toSet();
+    expect(restoredIds, containsAll(anaPetIds));
+    expect(
+      restoredIds,
+      containsAll(
+        DemoContent.initialPets(0)
+            .where((pet) => pet.ownerId == 'u-demo')
+            .map((pet) => pet.id),
+      ),
+    );
+    expect(restoredIds, contains('demo-pingo-rua-da-areia'));
   });
 
   test('falha na gravação não marca migrações como concluídas', () async {

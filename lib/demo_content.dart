@@ -34,24 +34,31 @@ class DemoSightingEntry {
 }
 
 class DemoContent {
-  static const version = 2;
+  static const version = 3;
 
   static Pet presentationPet(int now) => Pet(
     id: 'demo-pingo-rua-da-areia',
     ownerId: 'u-demo',
     name: 'Pingo',
-    species: 'Outro',
-    breed: '',
+    species: 'Jabuti',
+    breed: 'Jabuti-piranga',
     description:
         'Anúncio demonstrativo. Pingo é um jabuti de casco escuro, '
         'com manchas claras e marcas alaranjadas na cabeça e nas patas. '
-        'Último local visto: Rua da Areia, em João Pessoa.',
-    city: 'João Pessoa/PB',
-    lastSeen: 'Rua da Areia',
+        'Último local visto: Rua da Areia, no Centro de João Pessoa.',
+    city: 'João Pessoa/PB — Centro',
+    lastSeen: 'Rua da Areia, Centro',
     phone: '',
     photo: 'assets/demo/pets/pingo-jabuti.png',
     status: PetStatus.lost,
     time: now,
+    color: 'Casco escuro, manchas claras e marcas alaranjadas',
+    size: 'Médio',
+    sex: 'Não informado',
+    age: 'Não informada',
+    collar: 'Sem identificação',
+    latitude: -7.1154511,
+    longitude: -34.8871166,
   );
 
   static List<PetPost> presentationGallery(int now) => [
@@ -197,7 +204,7 @@ class DemoContent {
   static List<PetUser> initialUsers() => [
     PetUser(
       id: 'u-demo',
-      name: 'Anca Clara',
+      name: 'Ana Clara',
       email: 'demo@buscapet.com',
       password: '123456',
       city: 'João Pessoa/PB',
@@ -229,6 +236,7 @@ class DemoContent {
       password: '123456',
       city: 'João Pessoa/PB',
       bio: 'Veterinária fictícia. Perfil demonstrativo, sem registro profissional real.',
+      photo: 'assets/demo/community/veterinaria.png',
     ),
     PetUser(
       id: 'u-educador',
@@ -245,6 +253,7 @@ class DemoContent {
       password: '123456',
       city: 'João Pessoa/PB',
       bio: 'Projeto demonstrativo de adoção e lar temporário. Não representa uma instituição real.',
+      photo: 'assets/demo/community/protetores.png',
     ),
     PetUser(
       id: 'u-juliana',
@@ -412,7 +421,7 @@ class DemoContent {
     ),
     PetPost(
       id: 'demo-cuidados-1',
-      authorId: 'u-vet-camila',
+      authorId: 'u-educador',
       text: 'CUIDADOS • Conteúdo educativo do protótipo\nMantenha água fresca disponível e planeje passeios nos horários mais frescos. Em caso de dúvidas sobre a saúde do animal, procure um médico-veterinário.',
       time: now - demoHour,
       comments: [
@@ -454,13 +463,13 @@ class DemoContent {
     ),
     PetPost(
       id: 'demo-novidades',
-      authorId: 'u-projeto',
+      authorId: 'u-carlos',
       text: 'NOVIDADES DA CAUSA ANIMAL • Conteúdo do protótipo\nProjeto fictício apresenta uma ação educativa sobre identificação de animais no Altiplano e no Bessa. A história foi criada exclusivamente para demonstração.',
       time: now - 5 * demoHour,
     ),
     PetPost(
       id: 'demo-encontro',
-      authorId: 'u-demo',
+      authorId: 'u-juliana',
       text: 'ENCONTRADO • História fictícia\nPiu foi encontrado no Bessa. A comunidade ajudou compartilhando a foto e registrando informações.',
       photo: 'assets/demo/pets/piu.png',
       time: now - 6 * demoHour,
