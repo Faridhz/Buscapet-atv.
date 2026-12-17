@@ -19,7 +19,11 @@ Protótipo acadêmico em **Flutter e Dart** para ajudar pessoas a divulgar e loc
 O modo local usa dados de demonstração e guarda alterações no próprio navegador ou aparelho. Ele **não publica anúncios na internet**; apenas o carregamento do mapa requer conexão. A edição online com Firebase é experimental e não é necessária para a demonstração.
 
 - **Android:** inicie um emulador ou conecte um aparelho, confira o ID em `flutter devices` e execute `flutter run -d <id-do-dispositivo>`.
-- **Testes:** execute `flutter test` na raiz do projeto.
+- **Testes do app:** execute os testes de interface, sincronização, sessão e publicação sem rodar o gerador de ícones:
+
+  ```bash
+  flutter test test/final_review_test.dart test/local_sync_test.dart test/login_session_test.dart test/publishing_workflow_test.dart
+  ```
 
 ## Tema e objetivo
 
