@@ -6,9 +6,9 @@ Protótipo acadêmico em **Flutter e Dart** para ajudar pessoas a divulgar e loc
 
 ## Telas da demonstração
 
-| Buscas | Anunciar pet | Mapa |
-| :---: | :---: | :---: |
-| <img src="docs/screenshots/buscas.png" alt="Mural de buscas com filtros e um anúncio de demonstração" width="220"> | <img src="docs/screenshots/anunciar.png" alt="Formulário Anunciar pet, com opções para animais perdidos e encontrados" width="220"> | <img src="docs/screenshots/mapa.png" alt="Mapa de João Pessoa com marcadores de anúncios fictícios" width="220"> |
+| Login | Buscas | Anunciar pet | Mapa |
+| :---: | :---: | :---: | :---: |
+| <img src="docs/screenshots/login.png" alt="Tela inicial de login do BuscaPET em modo local, com os campos vazios" width="180"> | <img src="docs/screenshots/buscas.png" alt="Mural de buscas com filtros e um anúncio de demonstração" width="180"> | <img src="docs/screenshots/anunciar.png" alt="Formulário Anunciar pet, com opções para animais perdidos e encontrados" width="180"> | <img src="docs/screenshots/mapa.png" alt="Mapa de João Pessoa com marcadores de anúncios fictícios" width="180"> |
 
 Capturas da interface Flutter em modo local, com dados demonstrativos. Mapa: © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright).
 
