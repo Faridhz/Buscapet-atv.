@@ -4,6 +4,10 @@ Protótipo acadêmico em **Flutter e Dart** para ajudar pessoas a divulgar e loc
 
 **Projeto em dupla:** Farid Hassan Zareh e Wallace Paiva Sobral · Disciplina de Programação Mobile.
 
+## Minha contribuição
+
+**Farid Hassan Zareh:** participei do desenvolvimento do código em Flutter e Dart e fiz ajustes e melhorias no app. O BuscaPET foi desenvolvido em dupla com Wallace Paiva Sobral.
+
 ## Telas da demonstração
 
 | Login | Buscas | Anunciar pet | Mapa |
