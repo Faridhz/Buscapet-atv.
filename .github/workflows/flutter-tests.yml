@@ -1,0 +1,32 @@
+name: Testes Flutter
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+      - run: flutter pub get --enforce-lockfile
+      - name: Executar testes do app
+        run: >-
+          flutter test --no-pub
+          test/final_review_test.dart
+          test/local_sync_test.dart
+          test/login_session_test.dart
+          test/publishing_workflow_test.dart
