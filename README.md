@@ -4,6 +4,14 @@ Protótipo acadêmico em **Flutter e Dart** para ajudar pessoas a divulgar e loc
 
 **Projeto em dupla:** Farid Hassan Zareh e Wallace Paiva Sobral · Disciplina de Programação Mobile.
 
+## Telas da demonstração
+
+| Buscas | Anunciar pet | Mapa |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/buscas.png" alt="Mural de buscas com filtros e um anúncio de demonstração" width="220"> | <img src="docs/screenshots/anunciar.png" alt="Formulário Anunciar pet, com opções para animais perdidos e encontrados" width="220"> | <img src="docs/screenshots/mapa.png" alt="Mapa de João Pessoa com marcadores de anúncios fictícios" width="220"> |
+
+Capturas da interface Flutter em modo local, com dados demonstrativos. Mapa: © [colaboradores do OpenStreetMap](https://www.openstreetmap.org/copyright).
+
 ## Experimente a demonstração local
 
 1. Instale o Flutter. O projeto documenta o uso do Flutter **3.47.9** com Dart **3.13.7**.
