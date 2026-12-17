@@ -1,6 +1,25 @@
-# buscaPET
+# BuscaPET
 
-Projeto da disciplina de **Programação Mobile**, desenvolvido em **Flutter e Dart** para Android e Web.
+Protótipo acadêmico em **Flutter e Dart** para ajudar pessoas a divulgar e localizar pets desaparecidos ou encontrados. A demonstração permite navegar pelo mural, filtrar anúncios, abrir o mapa e experimentar o formulário de publicação.
+
+**Projeto em dupla:** Farid Hassan Zareh e Wallace Paiva Sobral · Disciplina de Programação Mobile.
+
+## Experimente a demonstração local
+
+1. Instale o Flutter. O projeto documenta o uso do Flutter **3.47.9** com Dart **3.13.7**.
+2. Na raiz deste repositório (onde fica `pubspec.yaml`), rode:
+
+   ```bash
+   flutter pub get
+   flutter run -d web-server --web-hostname localhost --web-port 8080
+   ```
+
+3. Abra [localhost:8080](http://localhost:8080/), clique em **Explorar demonstração** e use **Buscas**, **Anunciar** ou **Ver no mapa**.
+
+O modo local usa dados de demonstração e guarda alterações no próprio navegador ou aparelho. Ele **não publica anúncios na internet**; apenas o carregamento do mapa requer conexão. A edição online com Firebase é experimental e não é necessária para a demonstração.
+
+- **Android:** inicie um emulador ou conecte um aparelho, confira o ID em `flutter devices` e execute `flutter run -d <id-do-dispositivo>`.
+- **Testes:** execute `flutter test` na raiz do projeto.
 
 ## Tema e objetivo
 
